@@ -3,10 +3,9 @@ import javax.swing.UIManager;
 
 import com.formdev.flatlaf.intellijthemes.FlatLightFlatIJTheme;
 
-import controller.MahasiswaController;
-import view.MahasiswaFrame;
+import view.LoginFrame;
 
-public class EduCoreApp{
+public class IkesCateringApp {
 
     public static void main(String[] args) {
         try {
@@ -16,11 +15,7 @@ public class EduCoreApp{
         }
 
         SwingUtilities.invokeLater(() -> {
-            MahasiswaFrame frame = new MahasiswaFrame();
-            new MahasiswaController(frame);
-            frame.setVisible(true);
+            new LoginFrame().setVisible(true);
         });
     }
-
 }
-
