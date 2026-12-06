@@ -6,6 +6,7 @@ import javax.swing.SwingWorker;
 import api.PesananApiClient;
 import model.Pesanan;
 import view.KasirFrame;
+import view.StrukDialog;
 
 public class SavePesananWorker extends SwingWorker<Pesanan, Void> {
     private final KasirFrame frame;
@@ -31,9 +32,18 @@ public class SavePesananWorker extends SwingWorker<Pesanan, Void> {
         try {
             Pesanan hasil = get();
             frame.getProgressBar().setString("Pesanan berhasil disimpan");
-            JOptionPane.showMessageDialog(frame,
-                    "Pesanan " + (hasil != null ? hasil.getKodePesanan() : "") + " berhasil disimpan.",
-                    "Sukses", JOptionPane.INFORMATION_MESSAGE);
+            if (hasil != null) {
+                if (hasil.getNamaPelanggan() == null) {
+                    hasil.setNamaPelanggan(pesanan.getNamaPelanggan());
+                }
+                if (hasil.getNamaMetode() == null) {
+                    hasil.setNamaMetode(pesanan.getNamaMetode());
+                }
+                if (hasil.getDetail() == null || hasil.getDetail().isEmpty()) {
+                    hasil.setDetail(pesanan.getDetail());
+                }
+                new StrukDialog(frame, hasil).setVisible(true);
+            }
         } catch (Exception e) {
             frame.getProgressBar().setString("Gagal menyimpan pesanan");
             JOptionPane.showMessageDialog(frame,

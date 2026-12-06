@@ -212,6 +212,8 @@ public class KasirController {
         p.setKembalian(bayar.subtract(totalBayar));
         p.setStatusPesanan("MENUNGGU");
         p.setDetail(new ArrayList<>(frame.getDetailTableModel().getItems()));
+        p.setNamaPelanggan(pelanggan.getNamaPelanggan());
+        p.setNamaMetode(metode.getNamaMetode());
 
         SavePesananWorker worker = new SavePesananWorker(frame, pesananApiClient, p);
         worker.addPropertyChangeListener(evt -> {

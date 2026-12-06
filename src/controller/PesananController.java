@@ -9,6 +9,7 @@ import api.PesananApiClient;
 import api.PesananApiClient.PesananPage;
 import model.Pesanan;
 import view.PesananFrame;
+import view.StrukDialog;
 import worker.pesanan.LoadPesananWorker;
 import worker.pesanan.UpdateStatusPesananWorker;
 
@@ -43,6 +44,33 @@ public class PesananController {
             }
         });
         frame.getUbahStatusButton().addActionListener(e -> ubahStatusTerpilih());
+        frame.getLihatStrukButton().addActionListener(e -> lihatStruk());
+    }
+
+    private void lihatStruk() {
+        int selectedRow = frame.getPesananTable().getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(frame, "Pilih pesanan terlebih dahulu.");
+            return;
+        }
+        Pesanan dipilih = frame.getPesananTableModel().getPesananAt(selectedRow);
+        new SwingWorker<Pesanan, Void>() {
+            @Override
+            protected Pesanan doInBackground() throws Exception {
+                return pesananApiClient.findById(dipilih.getId());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    new StrukDialog(frame, get()).setVisible(true);
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(frame,
+                            "Gagal memuat struk:\n" + ex.getMessage(),
+                            "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
     }
 
     private void ubahStatusTerpilih() {

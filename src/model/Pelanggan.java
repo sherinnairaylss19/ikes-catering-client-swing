@@ -46,4 +46,10 @@ public class Pelanggan {
     public void setAlamat(String alamat) {
         this.alamat = alamat;
     }
+
+    /** Dipakai JComboBox di KasirFrame untuk menampilkan nama pelanggan. */
+    @Override
+    public String toString() {
+        return namaPelanggan;
+    }
 }

@@ -27,6 +27,7 @@ public class PesananFrame extends JFrame {
     private final JButton cariButton = new JButton("Cari");
     private final JButton refreshButton = new JButton("Refresh");
     private final JButton ubahStatusButton = new JButton("Ubah Status");
+    private final JButton lihatStrukButton = new JButton("Lihat Struk");
     private final JButton prevButton = new JButton("< Sebelumnya");
     private final JButton nextButton = new JButton("Berikutnya >");
     private final JLabel pageLabel = new JLabel("Halaman 1");
@@ -74,9 +75,10 @@ public class PesananFrame extends JFrame {
     }
 
     private JPanel createBottomPanel() {
-        JPanel panel = new JPanel(new MigLayout("insets 0, fillx", "[]8[]push[]8[]8[]"));
+        JPanel panel = new JPanel(new MigLayout("insets 0, fillx", "[]8[]8[]push[]8[]8[]8[]"));
         panel.add(statusBaruCombo);
         panel.add(ubahStatusButton);
+        panel.add(lihatStrukButton);
         panel.add(totalRecordsLabel);
         panel.add(prevButton);
         panel.add(pageLabel);
@@ -106,6 +108,10 @@ public class PesananFrame extends JFrame {
 
     public JButton getUbahStatusButton() {
         return ubahStatusButton;
+    }
+
+    public JButton getLihatStrukButton() {
+        return lihatStrukButton;
     }
 
     public JButton getPrevButton() {
