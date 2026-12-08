@@ -58,6 +58,16 @@ public class MainFrame extends JFrame {
             kategoriFrame.setVisible(true);
         });
 
+        // DITAMBAHKAN: menu Manajemen Pengguna (Modul 1)
+        // PenggunaFrame sudah membuat PenggunaController sendiri di constructor-nya,
+        // jadi di sini cukup membuat frame dan menampilkannya.
+        JButton penggunaBtn = createMenuButton("Manajemen Pengguna",
+                "Kelola akun pengguna dan role (admin / kasir)");
+        penggunaBtn.addActionListener(e -> {
+            PenggunaFrame penggunaFrame = new PenggunaFrame();
+            penggunaFrame.setVisible(true);
+        });
+
         JButton laporanBtn = createMenuButton("Laporan Penjualan & Paket",
                 "Rekap laporan harian, rentang periode, dan performa paket");
         laporanBtn.addActionListener(e -> {
@@ -71,10 +81,12 @@ public class MainFrame extends JFrame {
                 "Modul Pemesanan, Pelanggan, Promo, Status & Struk merupakan bagian rekan tim.",
                 "Info Pembagian Tugas", JOptionPane.INFORMATION_MESSAGE));
 
+        // Urutan: baris 1 = Paket, Kategori | baris 2 = Pengguna, Laporan | baris 3 = modul teman (selebar penuh)
         menuPanel.add(paketBtn, "growx");
         menuPanel.add(kategoriBtn, "growx");
+        menuPanel.add(penggunaBtn, "growx");
         menuPanel.add(laporanBtn, "growx");
-        menuPanel.add(modulTemanBtn, "growx");
+        menuPanel.add(modulTemanBtn, "growx, span 2");
 
         JButton logoutButton = new JButton("Logout");
         logoutButton.addActionListener(e -> {
