@@ -6,11 +6,14 @@ import java.awt.Font;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
+import controller.KasirController;
 import controller.KategoriPaketController;
 import controller.PaketController;
+import controller.PelangganController;
+import controller.PesananController;
+import controller.PromoController;
 import model.User;
 import net.miginfocom.swing.MigLayout;
 
@@ -65,16 +68,45 @@ public class MainFrame extends JFrame {
             laporanFrame.setVisible(true);
         });
 
-        JButton modulTemanBtn = createMenuButton("Pemesanan, Pelanggan & Promo (Tim)",
-                "Modul bagian rekan tim (akan diintegrasikan saat bagian teman siap)");
-        modulTemanBtn.addActionListener(e -> JOptionPane.showMessageDialog(this,
-                "Modul Pemesanan, Pelanggan, Promo, Status & Struk merupakan bagian rekan tim.",
-                "Info Pembagian Tugas", JOptionPane.INFORMATION_MESSAGE));
+        JButton kasirBtn = createMenuButton("Pemesanan Baru (Kasir)",
+                "Buat pesanan, pilih pelanggan, promo otomatis, pembayaran, dan cetak struk");
+        kasirBtn.addActionListener(e -> {
+            KasirFrame kasirFrame = new KasirFrame();
+            new KasirController(kasirFrame);
+            kasirFrame.setVisible(true);
+        });
 
+        JButton pesananBtn = createMenuButton("Riwayat & Status Pesanan",
+                "Lihat riwayat pesanan, ubah status, dan cetak ulang struk");
+        pesananBtn.addActionListener(e -> {
+            PesananFrame pesananFrame = new PesananFrame();
+            new PesananController(pesananFrame);
+            pesananFrame.setVisible(true);
+        });
+
+        JButton pelangganBtn = createMenuButton("Data Pelanggan",
+                "Kelola data pelanggan catering");
+        pelangganBtn.addActionListener(e -> {
+            PelangganFrame pelangganFrame = new PelangganFrame();
+            new PelangganController(pelangganFrame);
+            pelangganFrame.setVisible(true);
+        });
+
+        JButton promoBtn = createMenuButton("Promo",
+                "Kelola promo, diskon, dan bonus pemesanan");
+        promoBtn.addActionListener(e -> {
+            PromoFrame promoFrame = new PromoFrame();
+            new PromoController(promoFrame);
+            promoFrame.setVisible(true);
+        });
+
+        menuPanel.add(kasirBtn, "growx");
+        menuPanel.add(pesananBtn, "growx");
+        menuPanel.add(pelangganBtn, "growx");
+        menuPanel.add(promoBtn, "growx");
         menuPanel.add(paketBtn, "growx");
         menuPanel.add(kategoriBtn, "growx");
         menuPanel.add(laporanBtn, "growx");
-        menuPanel.add(modulTemanBtn, "growx");
 
         JButton logoutButton = new JButton("Logout");
         logoutButton.addActionListener(e -> {
