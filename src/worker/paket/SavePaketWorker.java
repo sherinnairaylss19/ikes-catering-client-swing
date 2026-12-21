@@ -1,45 +1,44 @@
 package worker.paket;
 
-import javax.swing.JOptionPane;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
+
 import javax.swing.SwingWorker;
 
 import api.PaketApiClient;
 import model.Paket;
-import view.PaketFrame;
 
+/** Menyimpan paket catering di background thread agar UI tidak freeze. */
 public class SavePaketWorker extends SwingWorker<Void, Void> {
-    private final PaketFrame frame;
-    private final PaketApiClient paketApiClient;
-    private final Paket paket;
+    private final PaketApiClient api;
+    private final Paket item;
+    private final Runnable onSuccess;
+    private final Consumer<String> onError;
 
-    public SavePaketWorker(PaketFrame frame, PaketApiClient paketApiClient, Paket paket) {
-        this.frame = frame;
-        this.paketApiClient = paketApiClient;
-        this.paket = paket;
-        frame.getProgressBar().setIndeterminate(true);
-        frame.getProgressBar().setString("Menyimpan paket baru...");
+    public SavePaketWorker(PaketApiClient api, Paket item, Runnable onSuccess, Consumer<String> onError) {
+        this.api = api;
+        this.item = item;
+        this.onSuccess = onSuccess;
+        this.onError = onError;
     }
 
     @Override
     protected Void doInBackground() throws Exception {
-        paketApiClient.create(paket);
+        api.create(item);
         return null;
     }
 
     @Override
     protected void done() {
-        frame.getProgressBar().setIndeterminate(false);
         try {
             get();
-            frame.getProgressBar().setString("Paket berhasil disimpan");
-            JOptionPane.showMessageDialog(frame,
-                    "Paket catering \"" + paket.getNamaPaket() + "\" berhasil disimpan.",
-                    "Sukses", JOptionPane.INFORMATION_MESSAGE);
-        } catch (Exception e) {
-            frame.getProgressBar().setString("Gagal menyimpan paket");
-            JOptionPane.showMessageDialog(frame,
-                    "Terjadi kesalahan saat menyimpan data:\n" + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            onSuccess.run();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            onError.accept("Penyimpanan dibatalkan");
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            onError.accept(cause.getMessage() != null ? cause.getMessage() : cause.toString());
         }
     }
 }

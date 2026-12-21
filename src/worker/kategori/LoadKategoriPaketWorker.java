@@ -1,41 +1,41 @@
 package worker.kategori;
 
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
-import javax.swing.JOptionPane;
 import javax.swing.SwingWorker;
 
 import api.KategoriPaketApiClient;
 import model.KategoriPaket;
-import view.KategoriPaketFrame;
 
+/** Memuat daftar kategori paket di background thread agar UI tidak freeze. */
 public class LoadKategoriPaketWorker extends SwingWorker<List<KategoriPaket>, Void> {
-    private final KategoriPaketFrame frame;
-    private final KategoriPaketApiClient apiClient;
+    private final KategoriPaketApiClient api;
+    private final Consumer<List<KategoriPaket>> onSuccess;
+    private final Consumer<String> onError;
 
-    public LoadKategoriPaketWorker(KategoriPaketFrame frame, KategoriPaketApiClient apiClient) {
-        this.frame = frame;
-        this.apiClient = apiClient;
-        frame.getProgressBar().setIndeterminate(true);
-        frame.getProgressBar().setString("Memuat kategori paket...");
+    public LoadKategoriPaketWorker(KategoriPaketApiClient api, Consumer<List<KategoriPaket>> onSuccess, Consumer<String> onError) {
+        this.api = api;
+        this.onSuccess = onSuccess;
+        this.onError = onError;
     }
 
     @Override
     protected List<KategoriPaket> doInBackground() throws Exception {
-        return apiClient.findAll();
+        return api.findAll();
     }
 
     @Override
     protected void done() {
-        frame.getProgressBar().setIndeterminate(false);
         try {
-            List<KategoriPaket> result = get();
-            frame.getProgressBar().setString(result.size() + " kategori dimuat");
-        } catch (Exception e) {
-            frame.getProgressBar().setString("Gagal memuat kategori paket");
-            JOptionPane.showMessageDialog(frame,
-                    "Error memuat kategori paket:\n" + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            onSuccess.accept(get());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            onError.accept("Pemuatan data dibatalkan");
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            onError.accept(cause.getMessage() != null ? cause.getMessage() : cause.toString());
         }
     }
 }

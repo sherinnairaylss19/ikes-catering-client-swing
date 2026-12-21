@@ -1,8 +1,12 @@
 package model;
 
+import com.google.gson.annotations.SerializedName;
+
 public class KategoriPaket {
     private int id;
+    @SerializedName(value = "kodeKategori", alternate = { "kode_kategori" })
     private String kodeKategori;
+    @SerializedName(value = "namaKategori", alternate = { "nama_kategori" })
     private String namaKategori;
     private String deskripsi;
     private boolean aktif;
