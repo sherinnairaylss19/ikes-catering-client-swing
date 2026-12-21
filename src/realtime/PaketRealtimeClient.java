@@ -6,8 +6,13 @@ import java.net.http.WebSocket;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Consumer;
 
+import config.AppConfig;
+
+/**
+ * Client WebSocket untuk menerima pemberitahuan perubahan data paket. Alamat server dibaca dari
+ * {@link AppConfig#websocketUrl()} (app.properties / environment / system property).
+ */
 public class PaketRealtimeClient {
-    private static final String WS_URL = "ws://localhost:8080";
     private final Consumer<String> onPaketChanged;
     private WebSocket webSocket;
 
@@ -18,7 +23,9 @@ public class PaketRealtimeClient {
     public void connect() {
         HttpClient.newHttpClient()
                 .newWebSocketBuilder()
-                .buildAsync(URI.create(WS_URL), new WebSocket.Listener() {
+                .buildAsync(URI.create(AppConfig.websocketUrl()), new WebSocket.Listener() {
+                    private final StringBuilder buffer = new StringBuilder();
+
                     @Override
                     public void onOpen(WebSocket ws) {
                         webSocket = ws;
@@ -28,18 +35,35 @@ public class PaketRealtimeClient {
 
                     @Override
                     public CompletionStage<?> onText(WebSocket ws, CharSequence data, boolean last) {
-                        String message = data.toString();
-                        if (message.contains("paket") && onPaketChanged != null) {
-                            onPaketChanged.accept(message);
+                        // pesan besar dapat datang terpotong; gabungkan sampai frame terakhir
+                        buffer.append(data);
+                        if (last) {
+                            String message = buffer.toString();
+                            buffer.setLength(0);
+                            if (message.contains("paket") && onPaketChanged != null) {
+                                onPaketChanged.accept(message);
+                            }
                         }
                         return WebSocket.Listener.super.onText(ws, data, last);
                     }
+
+                    @Override
+                    public void onError(WebSocket ws, Throwable error) {
+                        System.err.println("WebSocket paket error: " + error.getMessage());
+                    }
+                })
+                .exceptionally(error -> {
+                    // server realtime opsional: aplikasi tetap berjalan tanpa koneksi ini
+                    System.err.println("Tidak dapat terhubung ke WebSocket (" + AppConfig.websocketUrl()
+                            + "): " + error.getMessage());
+                    return null;
                 });
     }
 
     public void close() {
         if (webSocket != null) {
             webSocket.sendClose(WebSocket.NORMAL_CLOSURE, "Closing client");
+            webSocket = null;
         }
     }
 }

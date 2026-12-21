@@ -1,6 +1,8 @@
 package view.tablemodel;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import javax.swing.table.AbstractTableModel;
@@ -14,6 +16,20 @@ public class LaporanTableModel extends AbstractTableModel {
     public void setItems(List<LaporanItem> items) {
         this.items = items != null ? items : new ArrayList<>();
         fireTableDataChanged();
+    }
+
+    /** Data yang sedang ditampilkan (read-only), dipakai untuk export laporan. */
+    public List<LaporanItem> getItems() {
+        return Collections.unmodifiableList(items);
+    }
+
+    @Override
+    public Class<?> getColumnClass(int columnIndex) {
+        return switch (columnIndex) {
+            case 1, 2 -> Integer.class;
+            case 3 -> BigDecimal.class;
+            default -> String.class;
+        };
     }
 
     @Override

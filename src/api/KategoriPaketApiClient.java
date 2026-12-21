@@ -1,107 +1,67 @@
 package api;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 
+import config.AppConfig;
 import model.KategoriPaket;
 
 public class KategoriPaketApiClient {
-    private static final String BASE_URL = "http://localhost/ikes-catering-application-php/public/kategori-paket";
-    private final HttpClient client = HttpClient.newHttpClient();
-    private final Gson gson = new Gson();
+    private static final String RESOURCE = "kategori-paket";
 
-    public List<KategoriPaket> findAll() throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL))
-                .GET()
-                .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        checkStatus(response);
-        ApiResponse<List<KategoriPaket>> apiResp = gson.fromJson(response.body(),
-                new TypeToken<ApiResponse<List<KategoriPaket>>>() {
-                }.getType());
-        if (apiResp == null) {
-            throw new Exception("Respons kosong dari server");
-        }
-        if (!apiResp.success) {
-            throw new Exception(apiResp.message);
-        }
-        return apiResp.data;
+    private String url() {
+        return AppConfig.endpoint(RESOURCE);
     }
 
+    public List<KategoriPaket> findAll() throws Exception {
+        var request = ApiSupport.request(url()).GET().build();
+        ApiSupport.Envelope<List<KategoriPaket>> resp = ApiSupport.send(request,
+                new TypeToken<ApiSupport.Envelope<List<KategoriPaket>>>() {
+                }.getType());
+        return resp.data != null ? resp.data : new ArrayList<>();
+    }
+
+    /** Menambah kategori. Body memuat bentuk model (camelCase) dan field snake_case milik PUT. */
     public void create(KategoriPaket k) throws Exception {
-        String json = gson.toJson(k);
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json))
+        JsonObject body = ApiSupport.gson().toJsonTree(k).getAsJsonObject();
+        for (Map.Entry<String, Object> e : snakeCaseBody(k).entrySet()) {
+            if (e.getValue() != null) {
+                body.add(e.getKey(), ApiSupport.gson().toJsonTree(e.getValue()));
+            }
+        }
+        var request = ApiSupport.jsonRequest(url())
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body.toString()))
                 .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        handleResponse(response);
+        ApiSupport.send(request, new TypeToken<ApiSupport.Envelope<Object>>() {
+        }.getType());
     }
 
     public void update(KategoriPaket k) throws Exception {
-        var body = new HashMap<String, Object>();
+        String json = ApiSupport.gson().toJson(snakeCaseBody(k));
+        var request = ApiSupport.jsonRequest(url() + "/" + k.getId())
+                .PUT(java.net.http.HttpRequest.BodyPublishers.ofString(json))
+                .build();
+        ApiSupport.send(request, new TypeToken<ApiSupport.Envelope<Object>>() {
+        }.getType());
+    }
+
+    public void delete(int id) throws Exception {
+        var request = ApiSupport.request(url() + "/" + id).DELETE().build();
+        ApiSupport.send(request, new TypeToken<ApiSupport.Envelope<Object>>() {
+        }.getType());
+    }
+
+    private Map<String, Object> snakeCaseBody(KategoriPaket k) {
+        Map<String, Object> body = new LinkedHashMap<>();
         body.put("kode_kategori", k.getKodeKategori());
         body.put("nama_kategori", k.getNamaKategori());
         body.put("deskripsi", k.getDeskripsi());
         body.put("aktif", k.isAktif());
-        String json = gson.toJson(body);
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + "/" + k.getId()))
-                .header("Content-Type", "application/json")
-                .PUT(HttpRequest.BodyPublishers.ofString(json))
-                .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        handleResponse(response);
-    }
-
-    public void delete(int id) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + "/" + id))
-                .DELETE()
-                .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        handleResponse(response);
-    }
-
-    private static class ApiResponse<T> {
-        boolean success;
-        T data;
-        String message;
-    }
-
-    private void checkStatus(HttpResponse<String> response) throws Exception {
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new RuntimeException("HTTP " + response.statusCode() + ": " + extractErrorMessage(response.body()));
-        }
-    }
-
-    private void handleResponse(HttpResponse<String> response) throws Exception {
-        checkStatus(response);
-        ApiResponse<?> apiResp = gson.fromJson(response.body(), ApiResponse.class);
-        if (apiResp == null) {
-            throw new Exception("Respons kosong dari server");
-        }
-        if (!apiResp.success) {
-            throw new Exception(apiResp.message);
-        }
-    }
-
-    private String extractErrorMessage(String body) {
-        try {
-            ApiResponse<?> resp = gson.fromJson(body, ApiResponse.class);
-            return resp != null && resp.message != null ? resp.message : "Unknown server error";
-        } catch (Exception e) {
-            return "Server returned invalid response: " + body;
-        }
+        return body;
     }
 }

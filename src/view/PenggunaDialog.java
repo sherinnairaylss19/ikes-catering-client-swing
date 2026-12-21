@@ -19,6 +19,7 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
 import model.Pengguna;
+import ui.ComponentStyler;
 
 /**
  * Formulir tambah / ubah pengguna.
@@ -92,6 +93,7 @@ public class PenggunaDialog extends JDialog {
 
         JButton btnBatal = new JButton("Batal");
         JButton btnSimpan = new JButton("Simpan");
+        ComponentStyler.stylePrimaryButton(btnSimpan);
         btnBatal.addActionListener(e -> dispose());
         btnSimpan.addActionListener(e -> simpan());
 
