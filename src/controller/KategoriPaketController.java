@@ -4,9 +4,9 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
 
-import javax.swing.JOptionPane;
-import javax.swing.SwingWorker;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
@@ -19,12 +19,16 @@ import worker.kategori.LoadKategoriPaketWorker;
 import worker.kategori.SaveKategoriPaketWorker;
 import worker.kategori.UpdateKategoriPaketWorker;
 
+/**
+ * Controller Kategori Paket. Semua request jaringan berjalan di SwingWorker; selama request
+ * berjalan, progress bar aktif dan tombol aksi dikunci lewat {@link KategoriPaketFrame#setBusy}.
+ */
 public class KategoriPaketController {
     private final KategoriPaketFrame frame;
     private final KategoriPaketApiClient apiClient = new KategoriPaketApiClient();
 
     private List<KategoriPaket> allKategori = new ArrayList<>();
-    private List<KategoriPaket> displayedKategori = new ArrayList<>();
+    private boolean busy;
 
     public KategoriPaketController(KategoriPaketFrame frame) {
         this.frame = frame;
@@ -34,6 +38,7 @@ public class KategoriPaketController {
 
     private void setupEventListeners() {
         frame.getAddButton().addActionListener(e -> openKategoriDialog(null));
+        frame.getEditButton().addActionListener(e -> ubahTerpilih());
         frame.getRefreshButton().addActionListener(e -> loadAllKategori());
         frame.getDeleteButton().addActionListener(e -> deleteSelectedKategori());
 
@@ -41,10 +46,7 @@ public class KategoriPaketController {
             @Override
             public void mouseClicked(MouseEvent e) {
                 if (e.getClickCount() == 2) {
-                    int selectedRow = frame.getKategoriTable().getSelectedRow();
-                    if (selectedRow >= 0) {
-                        openKategoriDialog(displayedKategori.get(selectedRow));
-                    }
+                    ubahTerpilih();
                 }
             }
         });
@@ -64,93 +66,127 @@ public class KategoriPaketController {
             public void changedUpdate(DocumentEvent e) {
                 applySearchFilter();
             }
-
-            private void applySearchFilter() {
-                String keyword = frame.getSearchField().getText().toLowerCase().trim();
-                displayedKategori = new ArrayList<>();
-                for (KategoriPaket k : allKategori) {
-                    String kode = k.getKodeKategori() != null ? k.getKodeKategori().toLowerCase() : "";
-                    String nama = k.getNamaKategori() != null ? k.getNamaKategori().toLowerCase() : "";
-                    String desk = k.getDeskripsi() != null ? k.getDeskripsi().toLowerCase() : "";
-                    if (kode.contains(keyword) || nama.contains(keyword) || desk.contains(keyword)) {
-                        displayedKategori.add(k);
-                    }
-                }
-                frame.getKategoriTableModel().setKategoriList(displayedKategori);
-                updateTotalRecordsLabel();
-            }
         });
     }
 
+    private void applySearchFilter() {
+        String keyword = frame.getSearchField().getText().toLowerCase(Locale.ROOT).trim();
+        List<KategoriPaket> hasil = new ArrayList<>();
+        for (KategoriPaket k : allKategori) {
+            if (aman(k.getKodeKategori()).contains(keyword)
+                    || aman(k.getNamaKategori()).contains(keyword)
+                    || aman(k.getDeskripsi()).contains(keyword)) {
+                hasil.add(k);
+            }
+        }
+        frame.showKategori(hasil);
+    }
+
+    private static String aman(String s) {
+        return s == null ? "" : s.toLowerCase(Locale.ROOT);
+    }
+
+    private void setBusy(boolean value, String message) {
+        busy = value;
+        frame.setBusy(value, message);
+    }
+
+    // ---- READ ----
+
+    private void loadAllKategori() {
+        setBusy(true, "Memuat kategori paket...");
+        new LoadKategoriPaketWorker(apiClient,
+                list -> {
+                    allKategori = list;
+                    applySearchFilter();
+                    setBusy(false, list.size() + " kategori dimuat");
+                },
+                err -> {
+                    setBusy(false, "Gagal memuat kategori paket");
+                    frame.showError("Gagal memuat kategori paket:\n" + err);
+                }).execute();
+    }
+
+    // ---- CREATE / UPDATE ----
+
+    private void ubahTerpilih() {
+        if (busy) {
+            return;
+        }
+        KategoriPaket dipilih = frame.getSelectedKategori();
+        if (dipilih == null) {
+            frame.showInfo("Pilih kategori paket yang ingin diubah.");
+            return;
+        }
+        openKategoriDialog(dipilih);
+    }
+
     private void openKategoriDialog(KategoriPaket kategoriToEdit) {
-        KategoriPaketDialog dialog = kategoriToEdit == null
+        if (busy) {
+            return;
+        }
+        boolean baru = kategoriToEdit == null;
+        KategoriPaketDialog dialog = baru
                 ? new KategoriPaketDialog(frame)
                 : new KategoriPaketDialog(frame, kategoriToEdit);
 
         dialog.getSaveButton().addActionListener(e -> {
+            if (!dialog.isInputValid()) {
+                return;
+            }
             KategoriPaket kategori = dialog.getKategoriPaket();
-            SwingWorker<Void, Void> worker = kategoriToEdit == null
-                    ? new SaveKategoriPaketWorker(frame, apiClient, kategori)
-                    : new UpdateKategoriPaketWorker(frame, apiClient, kategori);
 
-            worker.addPropertyChangeListener(evt -> {
-                if (SwingWorker.StateValue.DONE.equals(evt.getNewValue())) {
-                    dialog.dispose();
-                    loadAllKategori();
-                }
-            });
-            worker.execute();
+            dialog.setBusy(true);
+            setBusy(true, baru ? "Menyimpan kategori baru..." : "Memperbarui kategori paket...");
+
+            Runnable onSuccess = () -> {
+                dialog.dispose();
+                setBusy(false, baru ? "Kategori berhasil disimpan" : "Kategori berhasil diperbarui");
+                frame.showInfo("Kategori \"" + kategori.getNamaKategori() + "\" berhasil "
+                        + (baru ? "disimpan." : "diperbarui."));
+                loadAllKategori();
+            };
+            Consumer<String> onError = err -> {
+                // dialog tetap terbuka supaya isian pengguna tidak hilang
+                dialog.setBusy(false);
+                setBusy(false, baru ? "Gagal menyimpan kategori" : "Gagal memperbarui kategori");
+                dialog.showError(err);
+            };
+
+            if (baru) {
+                new SaveKategoriPaketWorker(apiClient, kategori, onSuccess, onError).execute();
+            } else {
+                new UpdateKategoriPaketWorker(apiClient, kategori, onSuccess, onError).execute();
+            }
         });
 
         dialog.setVisible(true);
     }
 
+    // ---- DELETE ----
+
     private void deleteSelectedKategori() {
-        int selectedRow = frame.getKategoriTable().getSelectedRow();
-        if (selectedRow < 0) {
-            JOptionPane.showMessageDialog(frame, "Pilih kategori paket yang ingin dihapus.");
+        if (busy) {
             return;
         }
-
-        KategoriPaket kategori = displayedKategori.get(selectedRow);
-        int confirm = JOptionPane.showConfirmDialog(frame,
-                "Hapus kategori \"" + kategori.getNamaKategori() + "\"?",
-                "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-
-        if (confirm == JOptionPane.YES_OPTION) {
-            DeleteKategoriPaketWorker worker = new DeleteKategoriPaketWorker(frame, apiClient, kategori);
-            worker.addPropertyChangeListener(evt -> {
-                if (SwingWorker.StateValue.DONE.equals(evt.getNewValue())) {
-                    loadAllKategori();
-                }
-            });
-            worker.execute();
+        KategoriPaket kategori = frame.getSelectedKategori();
+        if (kategori == null) {
+            frame.showInfo("Pilih kategori paket yang ingin dihapus.");
+            return;
         }
-    }
-
-    private void loadAllKategori() {
-        frame.getProgressBar().setIndeterminate(true);
-        frame.getProgressBar().setString("Memuat kategori paket...");
-        LoadKategoriPaketWorker worker = new LoadKategoriPaketWorker(frame, apiClient);
-        worker.addPropertyChangeListener(evt -> {
-            if (SwingWorker.StateValue.DONE.equals(evt.getNewValue())) {
-                try {
-                    allKategori = worker.get();
-                    displayedKategori = new ArrayList<>(allKategori);
-                    frame.getKategoriTableModel().setKategoriList(displayedKategori);
-                    updateTotalRecordsLabel();
-                } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(frame, "Gagal memuat kategori paket.");
-                } finally {
-                    frame.getProgressBar().setIndeterminate(false);
-                    frame.getProgressBar().setString("Siap");
-                }
-            }
-        });
-        worker.execute();
-    }
-
-    private void updateTotalRecordsLabel() {
-        frame.getTotalRecordsLabel().setText(displayedKategori.size() + " Kategori");
+        if (!frame.confirm("Hapus kategori \"" + kategori.getNamaKategori() + "\"?")) {
+            return;
+        }
+        setBusy(true, "Menghapus kategori paket...");
+        new DeleteKategoriPaketWorker(apiClient, kategori.getId(),
+                () -> {
+                    setBusy(false, "Kategori berhasil dihapus");
+                    frame.showInfo("Kategori \"" + kategori.getNamaKategori() + "\" berhasil dihapus.");
+                    loadAllKategori();
+                },
+                err -> {
+                    setBusy(false, "Gagal menghapus kategori");
+                    frame.showError("Gagal menghapus kategori:\n" + err);
+                }).execute();
     }
 }

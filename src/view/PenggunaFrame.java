@@ -23,11 +23,16 @@ import javax.swing.event.DocumentListener;
 
 import controller.PenggunaController;
 import model.Pengguna;
+import net.miginfocom.swing.MigLayout;
+import ui.ComponentStyler;
 import view.tablemodel.PenggunaTableModel;
 
 /**
  * Tampilan modul Manajemen Pengguna.
- * Layout memakai BorderLayout + JScrollPane sehingga menyesuaikan ukuran frame (responsif).
+ *
+ * <p>Layout responsif: BorderLayout (atas = judul + toolbar, tengah = tabel di JScrollPane yang
+ * mengisi sisa ruang, bawah = status). Toolbar memakai MigLayout dengan field pencarian
+ * {@code grow}, sehingga tombol aksi tidak terpotong ketika frame diperkecil.
  */
 public class PenggunaFrame extends JFrame {
     private final JTextField txtCari = new JTextField(24);
@@ -44,12 +49,13 @@ public class PenggunaFrame extends JFrame {
     private final JProgressBar progress = new JProgressBar();
 
     private final PenggunaController controller;
+    private boolean busy;
 
     public PenggunaFrame() {
         super("Ike's Catering POS - Manajemen Pengguna");
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setSize(900, 560);
-        setMinimumSize(new Dimension(640, 360));
+        setMinimumSize(new Dimension(700, 400));
         setLocationRelativeTo(null);
 
         buildUi();
@@ -59,41 +65,43 @@ public class PenggunaFrame extends JFrame {
     }
 
     private void buildUi() {
-        // Bagian atas: pencarian di kiri, tombol di kanan
-        JPanel kiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        kiri.add(new JLabel("Cari:"));
-        kiri.add(txtCari);
+        JLabel judul = new JLabel("Daftar Pengguna Aplikasi");
+        ComponentStyler.styleTitle(judul);
+        ComponentStyler.stylePrimaryButton(btnTambah);
 
-        JPanel kanan = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        kanan.add(btnHapus);
-        kanan.add(btnUbah);
-        kanan.add(btnRefresh);
-        kanan.add(btnTambah);
+        // Toolbar: label + field pencarian (melebar) + tombol aksi di kanan
+        JPanel toolbar = new JPanel(new MigLayout("insets 8 0 0 0, fillx", "[][grow,fill]16[][][][]", "[]"));
+        toolbar.setOpaque(false);
+        toolbar.add(new JLabel("Cari:"));
+        toolbar.add(txtCari, "growx, wmin 120");
+        toolbar.add(btnHapus);
+        toolbar.add(btnUbah);
+        toolbar.add(btnRefresh);
+        toolbar.add(btnTambah);
 
         JPanel atas = new JPanel(new BorderLayout());
+        atas.setOpaque(false);
         atas.setBorder(BorderFactory.createEmptyBorder(12, 12, 8, 12));
-        atas.add(new JLabel("Daftar Pengguna Aplikasi"), BorderLayout.NORTH);
-        JPanel baris = new JPanel(new BorderLayout());
-        baris.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
-        baris.add(kiri, BorderLayout.WEST);
-        baris.add(kanan, BorderLayout.EAST);
-        atas.add(baris, BorderLayout.CENTER);
+        atas.add(judul, BorderLayout.NORTH);
+        atas.add(toolbar, BorderLayout.CENTER);
 
         // Bagian tengah: tabel (mengisi sisa ruang)
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setRowHeight(24);
-        table.getTableHeader().setReorderingAllowed(false);
+        ComponentStyler.styleTable(table);
+        ComponentStyler.setColumnWidths(table, 50, 160, 260, 100, 100);
         JScrollPane scroll = new JScrollPane(table);
         scroll.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
 
-        // Bagian bawah: status dan jumlah data
+        // Bagian bawah: status, progress, dan jumlah data
         progress.setIndeterminate(true);
         progress.setVisible(false);
         progress.setPreferredSize(new Dimension(120, 12));
         JPanel kiriBawah = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        kiriBawah.setOpaque(false);
         kiriBawah.add(lblStatus);
         kiriBawah.add(progress);
         JPanel bawah = new JPanel(new BorderLayout());
+        bawah.setOpaque(false);
         bawah.setBorder(BorderFactory.createEmptyBorder(8, 12, 10, 12));
         bawah.add(kiriBawah, BorderLayout.WEST);
         bawah.add(lblJumlah, BorderLayout.EAST);
@@ -127,11 +135,11 @@ public class PenggunaFrame extends JFrame {
             }
         });
 
-        // Klik dua kali pada baris untuk mengubah
+        // Klik dua kali pada baris untuk mengubah (diabaikan selama request berjalan)
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2 && table.getSelectedRow() >= 0) {
+                if (e.getClickCount() == 2 && !busy && table.getSelectedRow() >= 0) {
                     controller.ubah();
                 }
             }
@@ -156,6 +164,7 @@ public class PenggunaFrame extends JFrame {
     }
 
     public void setBusy(boolean busy, String message) {
+        this.busy = busy;
         progress.setVisible(busy);
         lblStatus.setText(message);
         btnTambah.setEnabled(!busy);
@@ -173,7 +182,7 @@ public class PenggunaFrame extends JFrame {
     }
 
     public boolean confirm(String message) {
-        return JOptionPane.showConfirmDialog(this, message, "Konfirmasi",
-                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION;
+        return JOptionPane.showConfirmDialog(this, message, "Konfirmasi", JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION;
     }
 }

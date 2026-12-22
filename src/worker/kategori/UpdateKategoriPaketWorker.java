@@ -1,45 +1,44 @@
 package worker.kategori;
 
-import javax.swing.JOptionPane;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
+
 import javax.swing.SwingWorker;
 
 import api.KategoriPaketApiClient;
 import model.KategoriPaket;
-import view.KategoriPaketFrame;
 
+/** Memperbarui kategori paket di background thread agar UI tidak freeze. */
 public class UpdateKategoriPaketWorker extends SwingWorker<Void, Void> {
-    private final KategoriPaketFrame frame;
-    private final KategoriPaketApiClient apiClient;
-    private final KategoriPaket kategori;
+    private final KategoriPaketApiClient api;
+    private final KategoriPaket item;
+    private final Runnable onSuccess;
+    private final Consumer<String> onError;
 
-    public UpdateKategoriPaketWorker(KategoriPaketFrame frame, KategoriPaketApiClient apiClient, KategoriPaket kategori) {
-        this.frame = frame;
-        this.apiClient = apiClient;
-        this.kategori = kategori;
-        frame.getProgressBar().setIndeterminate(true);
-        frame.getProgressBar().setString("Memperbarui kategori paket...");
+    public UpdateKategoriPaketWorker(KategoriPaketApiClient api, KategoriPaket item, Runnable onSuccess, Consumer<String> onError) {
+        this.api = api;
+        this.item = item;
+        this.onSuccess = onSuccess;
+        this.onError = onError;
     }
 
     @Override
     protected Void doInBackground() throws Exception {
-        apiClient.update(kategori);
+        api.update(item);
         return null;
     }
 
     @Override
     protected void done() {
-        frame.getProgressBar().setIndeterminate(false);
         try {
             get();
-            frame.getProgressBar().setString("Kategori berhasil diperbarui");
-            JOptionPane.showMessageDialog(frame,
-                    "Kategori \"" + kategori.getNamaKategori() + "\" berhasil diperbarui.",
-                    "Sukses", JOptionPane.INFORMATION_MESSAGE);
-        } catch (Exception e) {
-            frame.getProgressBar().setString("Gagal memperbarui kategori");
-            JOptionPane.showMessageDialog(frame,
-                    "Error memperbarui kategori:\n" + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            onSuccess.run();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            onError.accept("Pembaruan dibatalkan");
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            onError.accept(cause.getMessage() != null ? cause.getMessage() : cause.toString());
         }
     }
 }

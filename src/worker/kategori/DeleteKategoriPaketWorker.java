@@ -1,45 +1,43 @@
 package worker.kategori;
 
-import javax.swing.JOptionPane;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
+
 import javax.swing.SwingWorker;
 
 import api.KategoriPaketApiClient;
-import model.KategoriPaket;
-import view.KategoriPaketFrame;
 
+/** Menghapus kategori paket di background thread agar UI tidak freeze. */
 public class DeleteKategoriPaketWorker extends SwingWorker<Void, Void> {
-    private final KategoriPaketFrame frame;
-    private final KategoriPaketApiClient apiClient;
-    private final KategoriPaket kategori;
+    private final KategoriPaketApiClient api;
+    private final int id;
+    private final Runnable onSuccess;
+    private final Consumer<String> onError;
 
-    public DeleteKategoriPaketWorker(KategoriPaketFrame frame, KategoriPaketApiClient apiClient, KategoriPaket kategori) {
-        this.frame = frame;
-        this.apiClient = apiClient;
-        this.kategori = kategori;
-        frame.getProgressBar().setIndeterminate(true);
-        frame.getProgressBar().setString("Menghapus kategori paket...");
+    public DeleteKategoriPaketWorker(KategoriPaketApiClient api, int id, Runnable onSuccess, Consumer<String> onError) {
+        this.api = api;
+        this.id = id;
+        this.onSuccess = onSuccess;
+        this.onError = onError;
     }
 
     @Override
     protected Void doInBackground() throws Exception {
-        apiClient.delete(kategori.getId());
+        api.delete(id);
         return null;
     }
 
     @Override
     protected void done() {
-        frame.getProgressBar().setIndeterminate(false);
         try {
             get();
-            frame.getProgressBar().setString("Kategori berhasil dihapus");
-            JOptionPane.showMessageDialog(frame,
-                    "Kategori \"" + kategori.getNamaKategori() + "\" berhasil dihapus.",
-                    "Sukses", JOptionPane.INFORMATION_MESSAGE);
-        } catch (Exception e) {
-            frame.getProgressBar().setString("Gagal menghapus kategori");
-            JOptionPane.showMessageDialog(frame,
-                    "Error menghapus kategori:\n" + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            onSuccess.run();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            onError.accept("Penghapusan dibatalkan");
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            onError.accept(cause.getMessage() != null ? cause.getMessage() : cause.toString());
         }
     }
 }
