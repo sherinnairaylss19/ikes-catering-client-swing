@@ -122,7 +122,7 @@ public class KasirController {
 
         promoTerpilih = null;
         for (Promo p : promoList) {
-            if (p.isAktif() && totalPorsi >= p.getMinPorsi()
+            if (p.isAktif() && berlakuHariIni(p) && totalPorsi >= p.getMinPorsi()
                     && (promoTerpilih == null || p.getMinPorsi() > promoTerpilih.getMinPorsi())) {
                 promoTerpilih = p;
             }
@@ -151,6 +151,15 @@ public class KasirController {
         frame.getDiskonLabel().setText("Diskon: Rp " + diskon.toPlainString());
         frame.getTotalBayarLabel().setText("Total bayar: Rp " + totalBayar.toPlainString());
         hitungKembalian();
+    }
+
+    /** Aturan tanggal harus sama dengan server: promo dilihat dari tanggal pesan. */
+    private boolean berlakuHariIni(Promo p) {
+        String hariIni = LocalDate.now().toString();
+        String mulai = p.getTanggalMulai();
+        String selesai = p.getTanggalSelesai();
+        return (mulai == null || mulai.isEmpty() || mulai.compareTo(hariIni) <= 0)
+                && (selesai == null || selesai.isEmpty() || selesai.compareTo(hariIni) >= 0);
     }
 
     private BigDecimal parseJumlahBayar() {

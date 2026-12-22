@@ -84,7 +84,7 @@ public class KasirFrame extends JFrame {
         p.add(new JLabel("Metode:"));
         p.add(metodeCombo, "growx");
         p.add(new JLabel("Tgl Acara (YYYY-MM-DD):"));
-        p.add(tanggalAcaraField, "wrap");
+        p.add(Kalender.dengan(tanggalAcaraField), "wrap");
 
         p.add(new JLabel("Paket:"));
         p.add(paketCombo, "growx");
