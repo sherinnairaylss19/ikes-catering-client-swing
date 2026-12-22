@@ -49,6 +49,12 @@ public class Pesanan {
     public Pesanan() {
     }
 
+    /** Teks yang tampil di JComboBox. */
+    @Override
+    public String toString() {
+        return kodePesanan + " - " + namaPelanggan;
+    }
+
     public long getId() {
         return id;
     }
