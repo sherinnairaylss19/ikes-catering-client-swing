@@ -13,14 +13,12 @@ import javax.swing.SwingUtilities;
 /** Berlangganan satu channel; koneksi ditutup saat frame ditutup. */
 public final class RealtimeClient {
 
-    private static final String WS_URL = "ws://localhost:8080";
-
     private RealtimeClient() {
     }
 
     public static void listen(JFrame frame, String channel, Runnable onChange) {
         HttpClient.newHttpClient().newWebSocketBuilder()
-                .buildAsync(URI.create(WS_URL), new WebSocket.Listener() {
+                .buildAsync(URI.create(config.AppConfig.websocketUrl()), new WebSocket.Listener() {
                     @Override
                     public void onOpen(WebSocket ws) {
                         ws.sendText("{\"type\":\"subscribe\",\"channel\":\"" + channel + "\"}", true);
