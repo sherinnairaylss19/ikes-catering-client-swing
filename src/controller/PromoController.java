@@ -30,6 +30,7 @@ public class PromoController {
         this.frame = frame;
         setupEventListeners();
         loadAllPromo();
+        realtime.RealtimeClient.listen(frame, "promo_updated", this::loadAllPromo);
     }
 
     private void setupEventListeners() {

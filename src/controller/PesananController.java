@@ -26,6 +26,7 @@ public class PesananController {
         this.frame = frame;
         setupEventListeners();
         loadPage(1);
+        realtime.RealtimeClient.listen(frame, "pesanan_updated", () -> loadPage(currentPage));
     }
 
     private void setupEventListeners() {
