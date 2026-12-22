@@ -97,4 +97,10 @@ public class Paket {
     public void setTersedia(boolean tersedia) {
         this.tersedia = tersedia;
     }
+
+    /** Teks yang tampil di JComboBox kasir. */
+    @Override
+    public String toString() {
+        return namaPaket;
+    }
 }

@@ -114,6 +114,18 @@ public class PesananApiClient {
         }
     }
 
+    public void bayar(long id, java.math.BigDecimal jumlah) throws Exception {
+        var body = new HashMap<String, Object>();
+        body.put("jumlah_bayar", jumlah);
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URL + "/" + id + "/bayar"))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
+                .build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        checkStatus(response);
+    }
+
     private static class ApiResponse<T> {
         boolean success;
         T data;

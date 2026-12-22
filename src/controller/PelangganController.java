@@ -30,6 +30,7 @@ public class PelangganController {
         this.frame = frame;
         setupEventListeners();
         loadAllPelanggan();
+        realtime.RealtimeClient.listen(frame, "pelanggan_updated", this::loadAllPelanggan);
     }
 
     private void setupEventListeners() {

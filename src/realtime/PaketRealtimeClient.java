@@ -1,4 +1,4 @@
-﻿package realtime;
+package realtime;
 
 import java.net.URI;
 import java.net.http.HttpClient;

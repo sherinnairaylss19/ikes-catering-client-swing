@@ -82,9 +82,9 @@ public class PromoDialog extends JDialog {
         bonusArea.setWrapStyleWord(true);
         add(new JScrollPane(bonusArea), "growx, wrap");
         add(new JLabel("Mulai (YYYY-MM-DD)"), "");
-        add(mulaiField, "growx, wrap");
+        add(Kalender.dengan(mulaiField), "growx, wrap");
         add(new JLabel("Selesai (YYYY-MM-DD)"), "");
-        add(selesaiField, "growx, wrap");
+        add(Kalender.dengan(selesaiField), "growx, wrap");
         add(new JLabel("Status"), "");
         add(aktifCheckBox, "growx, wrap");
 
